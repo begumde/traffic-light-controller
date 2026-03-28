@@ -1,0 +1,61 @@
+`timescale 1ns/1ps
+
+module tb_traffic_controller_1hz_fast;
+
+  // "1 saniye"yi simde 10ns kabul ediyoruz
+  // 1Hz => period = 1s => burada 10ns
+  localparam integer SIM_SEC_NS  = 10;
+  localparam integer HALF_PER_NS = SIM_SEC_NS/2; // 5ns
+
+  reg clk_1hz;
+  reg reset;
+
+  wire e_r,e_y,e_g, w_r,w_y,w_g, n_r,n_y,n_g, s_r,s_y,s_g;
+  wire [1:0] dir_state, phase_state;
+  wire [7:0] sec_in_phase;
+
+  traffic_controller_1hz dut (
+    .clk_1hz(clk_1hz),
+    .reset(reset),
+
+    .e_r(e_r), .e_y(e_y), .e_g(e_g),
+    .w_r(w_r), .w_y(w_y), .w_g(w_g),
+    .n_r(n_r), .n_y(n_y), .n_g(n_g),
+    .s_r(s_r), .s_y(s_y), .s_g(s_g),
+
+    .dir_state(dir_state),
+    .phase_state(phase_state),
+    .sec_in_phase(sec_in_phase)
+  );
+
+  // clock (simde hızlı)
+  initial begin
+    clk_1hz = 1'b0;
+    forever #HALF_PER_NS clk_1hz = ~clk_1hz;
+  end
+
+  // reset: 2 tick tut
+  initial begin
+    reset = 1'b1;
+    repeat (2) @(posedge clk_1hz);
+    reset = 1'b0;
+  end
+
+  // her "saniye" log
+  always @(posedge clk_1hz) begin
+    $display("t=%0t dir=%0d phase=%0d sec=%0d | E=%0d%0d%0d W=%0d%0d%0d N=%0d%0d%0d S=%0d%0d%0d",
+             $time, dir_state, phase_state, sec_in_phase,
+             e_r,e_y,e_g, w_r,w_y,w_g, n_r,n_y,n_g, s_r,s_y,s_g);
+  end
+
+  initial begin
+    @(negedge reset);
+
+    // 100 saniyelik çalışma = 100 posedge (simde 1000ns)
+    repeat (100) @(posedge clk_1hz);
+
+    $display("TB finished.");
+    $finish;
+  end
+
+endmodule
